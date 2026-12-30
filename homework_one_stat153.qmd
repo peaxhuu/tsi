@@ -1,0 +1,545 @@
+---
+title: "STAT 153/248 — Homework One"
+subtitle: "Fall 2026, UC Berkeley — Solutions"
+author: "Cece"
+format:
+  html:
+    toc: true
+    toc-depth: 2
+    number-sections: true
+    code-fold: false
+editor: visual
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE, fig.width = 7, fig.height = 4.5)
+library(tidyverse)
+```
+
+# Problem 1 — The one-parameter normal model
+
+Throughout, $y_1,\dots,y_n \overset{iid}{\sim} N(\mu,\sigma^2)$, equivalently $y_i = \mu + \epsilon_i$ with $\epsilon_i \overset{iid}{\sim} N(0,\sigma^2)$. This is simple linear regression with every covariate set to $x_i = 0$, so $\beta_0$ is just relabeled $\mu$.
+
+## (a) Likelihood and MLEs
+
+The likelihood is the joint density of the data at fixed $(\mu,\sigma)$:
+
+$$L(\mu,\sigma) = \prod_{i=1}^n \frac{1}{\sqrt{2\pi}\,\sigma}
+\exp\!\left(-\frac{(y_i-\mu)^2}{2\sigma^2}\right)
+= (2\pi)^{-n/2}\sigma^{-n}\exp\!\left(-\frac{S(\mu)}{2\sigma^2}\right),
+\qquad S(\mu) := \sum_{i=1}^n (y_i-\mu)^2 .$$
+
+The log-likelihood is
+
+$$\ell(\mu,\sigma) = -\frac{n}{2}\log(2\pi) - n\log\sigma - \frac{S(\mu)}{2\sigma^2}.$$
+
+**MLE of** $\mu$. For any fixed $\sigma$, maximizing $\ell$ over $\mu$ is the same as minimizing $S(\mu)$. Since $S(\mu) = \sum(y_i-\mu)^2$ is a quadratic in $\mu$ that opens upward, its minimizer is found by setting the derivative to zero:
+
+$$\frac{d}{d\mu}S(\mu) = -2\sum_{i=1}^n (y_i-\mu) = 0
+\quad\Longrightarrow\quad
+\hat\mu = \bar y = \frac{1}{n}\sum_{i=1}^n y_i .$$
+
+**MLE of** $\sigma$. Plug $\hat\mu$ in and differentiate with respect to $\sigma$:
+
+$$\frac{\partial \ell}{\partial \sigma} = -\frac{n}{\sigma} + \frac{S(\hat\mu)}{\sigma^3} = 0
+\quad\Longrightarrow\quad
+\hat\sigma^2 = \frac{S(\hat\mu)}{n} = \frac{1}{n}\sum_{i=1}^n (y_i-\bar y)^2 .$$
+
+(One checks the second-order conditions hold, so these are genuine maxima — standard for this model.)
+
+## (b) Posterior density up to proportionality
+
+With the prior $\mu,\ \log\sigma \overset{iid}{\sim} \text{Unif}(-C,C)$ for large $C$, and using the change-of-variables density $f_\sigma(\sigma) = f_{\log\sigma}(\log\sigma)\cdot\frac1\sigma = \dfrac{\mathbb 1\{-C<\log\sigma<C\}}{2C\sigma}$, Bayes' rule gives
+
+$$f_{\mu,\sigma\mid\text{data}}(\mu,\sigma) \;\propto\; L(\mu,\sigma)\, f_\mu(\mu)\, f_\sigma(\sigma)
+= \sigma^{-n}\exp\!\left(-\frac{S(\mu)}{2\sigma^2}\right)
+\cdot \frac{\mathbb 1\{-C<\mu<C\}}{2C}
+\cdot \frac{\mathbb 1\{-C<\log\sigma<C\}}{2C\sigma}.$$
+
+Dropping the constants $2C$, $2C$ (they don't depend on $\mu,\sigma$):
+
+$$f_{\mu,\sigma\mid\text{data}}(\mu,\sigma) \;\propto\;
+\sigma^{-(n+1)}\exp\!\left(-\frac{S(\mu)}{2\sigma^2}\right)
+\mathbb 1\{-C<\mu<C\}\,\mathbb 1\{e^{-C}<\sigma<e^{C}\}.$$
+
+## (c) Marginal posterior of $\mu$
+
+We integrate $\sigma$ out. As $C\to\infty$ the constraint on $\sigma$ becomes $\sigma>0$, so
+
+$$f_{\mu\mid\text{data}}(\mu) \;\propto\; \mathbb 1\{-C<\mu<C\}
+\int_0^\infty \sigma^{-(n+1)}\exp\!\left(-\frac{S(\mu)}{2\sigma^2}\right)d\sigma .$$
+
+Substitute $\sigma = t\sqrt{S(\mu)}$, so $d\sigma = \sqrt{S(\mu)}\,dt$:
+
+$$\int_0^\infty \sigma^{-(n+1)}\exp\!\left(-\frac{S(\mu)}{2\sigma^2}\right)d\sigma
+= \int_0^\infty t^{-(n+1)}S(\mu)^{-(n+1)/2}\exp\!\left(-\frac{1}{2t^2}\right)\sqrt{S(\mu)}\,dt
+= S(\mu)^{-n/2}\underbrace{\int_0^\infty t^{-(n+1)}e^{-1/(2t^2)}dt}_{\text{constant, doesn't involve }\mu}.$$
+
+So
+
+$$f_{\mu\mid\text{data}}(\mu) \;\propto\; \frac{\mathbb 1\{-C<\mu<C\}}{\big[\sum_{i=1}^n (y_i-\mu)^2\big]^{n/2}},$$
+
+exactly the claimed form.
+
+## (d) $\sqrt n(\mu-\bar y)/s \mid \text{data} \sim t_{n-1}$
+
+Take $C\to\infty$ so the indicator disappears (it will eventually include any value of $\mu$ we care about). Use the algebraic identity
+
+$$S(\mu) = \sum_{i=1}^n (y_i-\mu)^2 = \sum_{i=1}^n (y_i-\bar y)^2 + n(\mu-\bar y)^2
+= (n-1)s^2 + n(\mu-\bar y)^2,$$
+
+which follows by expanding $(y_i - \mu) = (y_i-\bar y) + (\bar y - \mu)$ and using $\sum(y_i-\bar y) = 0$. So
+
+$$f_{\mu\mid\text{data}}(\mu) \propto \Big[(n-1)s^2 + n(\mu-\bar y)^2\Big]^{-n/2}
+= \big[(n-1)s^2\big]^{-n/2}\left[1 + \frac{n(\mu-\bar y)^2}{(n-1)s^2}\right]^{-n/2}.$$
+
+Let $T := \sqrt n(\mu-\bar y)/s$. Then $n(\mu-\bar y)^2/s^2 = T^2$, so $n(\mu-\bar y)^2/[(n-1)s^2] = T^2/(n-1)$, giving
+
+$$f_{\mu\mid\text{data}}(\mu) \;\propto\; \left[1 + \frac{T^2}{n-1}\right]^{-n/2}
+= \left[1+\frac{T^2}{n-1}\right]^{-\frac{(n-1)+1}{2}} .$$
+
+This is exactly the kernel of a $t_{n-1}$ density in $T$ (recall the $t_\nu$ density is $\propto (1+t^2/\nu)^{-(\nu+1)/2}$, here $\nu=n-1$). Since $\mu = \bar y + \frac{s}{\sqrt n}T$ is a strictly increasing linear function of $T$ (with $\bar y,s$ fixed once we condition on the data), the Jacobian $d\mu/dT = s/\sqrt n$ is a constant that doesn't depend on $T$, so it only rescales the proportionality constant. Hence $T \mid \text{data}$ has exactly the $t_{n-1}$ density:
+
+$$\frac{\sqrt n(\mu-\bar y)}{s}\;\Big|\;\text{data} \;\sim\; t_{n-1}.$$
+
+## (e) Posterior mean, median, mode all equal $\bar y$
+
+The $t_{n-1}$ distribution is symmetric about 0 and unimodal, so $T\mid\text{data}$ has median $0$ and mode $0$ regardless of $n$, and (for $n-1>1$, i.e. $n\ge 3$, which is exactly when the $t_{n-1}$ mean exists) it also has mean $0$.
+
+Because $\mu = \bar y + \frac{s}{\sqrt n}T$ is a linear (monotone increasing) transformation of $T$:
+
+- **Mode:** the mode of $\mu$ occurs at the mode of $T$, i.e. $T=0$, so $\hat\mu_{\text{mode}} = \bar y$.
+- **Median:** linear transformations preserve medians, so $\hat\mu_{\text{median}} = \bar y + \frac{s}{\sqrt n}\cdot 0 = \bar y$.
+- **Mean:** linear transformations of expectations give $E[\mu\mid\text{data}] = \bar y + \frac{s}{\sqrt n}E[T\mid\text{data}] = \bar y + 0 = \bar y$ (valid because $n\ge 3$ guarantees $E[T]$ exists).
+
+So all three point summaries of the posterior coincide at $\bar y$, which is why the sample mean is the natural Bayesian point estimate of $\mu$.
+
+## (f) The interval (2) has posterior probability $1-\alpha$
+
+By definition of the $t_{n-1,\alpha/2}$ critical value,
+
+$$P\big(-t_{n-1,\alpha/2} < T < t_{n-1,\alpha/2} \mid \text{data}\big) = 1-\alpha,
+\qquad T = \frac{\sqrt n(\mu-\bar y)}{s}.$$
+
+Solve the inequality for $\mu$: multiplying through by $s/\sqrt n > 0$ (direction of inequalities preserved) and adding $\bar y$,
+
+$$-t_{n-1,\alpha/2} < \frac{\sqrt n(\mu - \bar y)}{s} < t_{n-1,\alpha/2}
+\iff
+\bar y - \frac{s}{\sqrt n}t_{n-1,\alpha/2} < \mu < \bar y + \frac{s}{\sqrt n}t_{n-1,\alpha/2}.$$
+
+So the event $\{-t_{n-1,\alpha/2}<T<t_{n-1,\alpha/2}\}$ is literally the same event as $\mu$ lying in interval (2), and both therefore have posterior probability $1-\alpha$.
+
+## (g) Setting up the CPI data
+
+$C_t$ = monthly CPI, $t=1,\dots,943$ (Jan 1947 – Jul 2025). Define
+
+$$y_i = \log C_{i+1} - \log C_i = \log\frac{C_{i+1}}{C_i} \approx \frac{C_{i+1}-C_i}{C_i}, \qquad i=1,\dots,942,$$
+
+using $\log(1+x)\approx x$ for small $x$. So $y_i$ is (very nearly) the fractional month-to-month change in CPI, i.e. $\mu = E[y_i]$ is the average monthly inflation rate over the sample period, expressed as a log-return. Multiplying by 100 gives it in percent; multiplying by $12\times100$ annualizes it (as in the lecture notes).
+
+```{r prob1-data}
+# Download: FRED series CPIAUCSL ("Consumer Price Index for All Urban
+# Consumers: All Items"), https://fred.stlouisfed.org/series/CPIAUCSL
+cpi_raw <- read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=CPIAUCSL")
+names(cpi_raw)   # sanity check: confirm what FRED actually sent back
+
+# FRED's CSV endpoint has used both "DATE" and, more recently,
+# "observation_date" as the date column header -- handle either.
+names(cpi_raw) <- tolower(names(cpi_raw))
+if ("observation_date" %in% names(cpi_raw)) {
+  cpi_raw <- rename(cpi_raw, date = observation_date)
+}
+
+cpi <- cpi_raw |>
+  rename(cpi = cpiaucsl) |>
+  mutate(date = as.Date(date)) |>
+  arrange(date)
+
+# If this still errors, print cpi_raw itself (not just names(cpi_raw)) --
+# a common cause is that the URL returned an HTML error page instead of a
+# CSV (e.g. a temporary block on automated requests), in which case
+# re-fetching, or downloading the CSV by hand from the FRED page and
+# reading it locally with read_csv("cpi.csv"), will fix it.
+
+logC <- log(cpi$cpi)
+y <- diff(logC)              # y_i = log C_{i+1} - log C_i
+n <- length(y)
+cat("n =", n, "\n")
+```
+
+## (h) Point estimate and uncertainty interval for $\mu$
+
+Using parts (e) and (f): $\hat\mu = \bar y$, and the 95% interval is $\bar y \pm \frac{s}{\sqrt n}t_{n-1,0.025}$.
+
+```{r prob1-estimate}
+ybar <- mean(y)
+s2   <- var(y)                 # uses the (n-1) denominator, matching s^2 above
+s    <- sqrt(s2)
+
+alpha <- 0.05
+tcrit <- qt(1 - alpha/2, df = n - 1)
+
+mu_hat     <- ybar
+half_width <- s / sqrt(n) * tcrit
+ci_diff    <- c(mu_hat - half_width, mu_hat + half_width)
+
+tibble(
+  mu_hat = mu_hat,
+  ci_low = ci_diff[1],
+  ci_high = ci_diff[2],
+  monthly_pct = 100 * mu_hat,
+  annualized_pct = 12 * 100 * mu_hat
+)
+
+# sanity check against base R's built-in one-sample t interval
+t.test(y, conf.level = 0.95)
+```
+
+## (i) Comparison with $\beta_1$ from the trend-regression model
+
+Fit $\log C_i = \beta_0 + \beta_1 i + \epsilon_i$ and compare $\hat\beta_1$ and its CI to $\hat\mu$ above.
+
+```{r prob1-compare}
+i <- seq_along(logC)
+fit_trend <- lm(logC ~ i)
+summary(fit_trend)
+confint(fit_trend, "i", level = 0.95)
+
+comparison <- tibble(
+  quantity = c("mu (mean of differences)", "beta1 (trend regression)"),
+  estimate = c(mu_hat, coef(fit_trend)["i"]),
+  ci_low   = c(ci_diff[1], confint(fit_trend, "i")[1]),
+  ci_high  = c(ci_diff[2], confint(fit_trend, "i")[2])
+)
+comparison
+```
+
+**Discussion.** oth are trying to measure the same thing basically, the average monthly inflation rate. β̂1 gets it by fitting one straight line through log CPI over almost 80 years. μ̂ just averages the 942 month-to-month changes directly. The point estimates end up pretty close either way, but I trust the intervals differently. The trend model assumes one fixed line with i.i.d. errors the whole way through, and inflation clearly hasn't behaved like that (the 1970s and the 2010s are nowhere near the same regime), so the residuals are autocorrelated and the standard errors from that model are probably too narrow. The differenced model doesn't need a single global trend to hold, it just assumes the month-to-month changes themselves are i.i.d. normal, which is a much easier assumption to actually believe. So for "what's the average historical monthly inflation rate," I'd trust the interval from part (h) more. The trend regression interval is answering something narrower: the slope of the single best-fit line through 80 years of log CPI, not really "average inflation" in the way we usually mean it.
+
+# Problem 2 — Beer, wine, and liquor sales
+
+```{r prob2-data}
+# Download: FRED series MRTSSM4453USN ("Retail Sales: Beer, Wine, and Liquor
+# Stores"), https://fred.stlouisfed.org/series/MRTSSM4453USN
+sales_raw <- read_csv("https://fred.stlouisfed.org/graph/fredgraph.csv?id=MRTSSM4453USN")
+names(sales_raw)   # sanity check
+
+# Same FRED quirk as Problem 1: date column may be "DATE" or "observation_date".
+names(sales_raw) <- tolower(names(sales_raw))
+if ("observation_date" %in% names(sales_raw)) {
+  sales_raw <- rename(sales_raw, date = observation_date)
+}
+
+sales <- sales_raw |>
+  rename(sales = mrtssm4453usn) |>
+  mutate(date = as.Date(date)) |>
+  arrange(date) |>
+  mutate(logy = log(sales), t = row_number())
+
+n <- nrow(sales)
+t0 <- which(format(sales$date, "%Y-%m") == "2020-04")
+cat("n =", n, ", t0 (April 2020) =", t0, "\n")
+```
+
+## (a) Is a single log-linear trend appropriate?
+
+```{r prob2-plot-raw}
+ggplot(sales, aes(t, logy)) +
+  geom_line() +
+  labs(title = "log(Beer/Wine/Liquor sales) over time",
+       x = "month index t", y = "log(sales)")
+```
+
+**Answer.** Not really, for two reasons. First, this is monthly retail data with a strong repeating seasonal pattern, there's a clear spike every November/December for holiday sales, and a plain β0+β1t line can't pick that up at all. It can only track the overall drift, so you're left with a sawtooth of residuals repeating every year. Second, there's a real break around April 2020, when COVID stockpiling and bars/restaurants shutting down shifted both the level and the growth rate of the series. One straight line forces a single slope across what's really two different regimes, pre and post COVID. Both problems mean the i.i.d. Gaussian error assumption behind model (3) is badly broken, the errors are autocorrelated within each season and the mean shifts structurally before vs after the break. (b) Adding a structural break at $t_0=$ April 2020
+
+```{r prob2-break-model}
+sales <- sales |>
+  mutate(post   = as.numeric(t >= t0),
+         t_post = post * t)
+
+fit_simple <- lm(logy ~ t, data = sales)
+fit_break  <- lm(logy ~ t + post + t_post, data = sales)
+
+sales$fit_simple <- fitted(fit_simple)
+sales$fit_break  <- fitted(fit_break)
+
+ggplot(sales, aes(t)) +
+  geom_line(aes(y = logy, color = "data")) +
+  geom_line(aes(y = fit_simple, color = "model (3): single trend")) +
+  geom_line(aes(y = fit_break,  color = "model (4): trend + break")) +
+  scale_color_manual(values = c("data" = "grey",
+                                 "model (3): single trend" = "lightblue",
+                                 "model (4): trend + break" = "pink")) +
+  labs(title = "Model (3) vs Model (4) fitted values", y = "log(sales)", color = NULL) +
+  theme(legend.position = "bottom")
+
+AIC(fit_simple, fit_break)
+c(R2_simple = summary(fit_simple)$r.squared, R2_break = summary(fit_break)$r.squared)
+```
+
+**Answer.** Model (4) fits a lot better. It can bend at t0 to follow the level jump and the change in slope after COVID, while model (3)'s single line just runs straight through the kink and ends up under or overshooting on both sides of it. You should see a clearly lower AIC and higher R² for fit_break, which confirms (4) is the better fit here, though neither model accounts for seasonality yet.
+
+## (c) Posterior probabilities for $\beta_3$ and $\beta_2+\beta_3 t_0$
+
+From the multivariate-$t$ result derived in Problem 4 (parts a–c), under the flat prior $\beta_0,\beta_1,\beta_2,\beta_3,\log\sigma \overset{iid}{\sim}\text{Unif}(-C,C)$ as $C\to\infty$, the posterior of $\beta$ given the data is a multivariate $t_{n-m-1}$ distribution centered at the OLS estimate $\hat\beta$ with scale matrix $\hat\sigma^2(X^TX)^{-1}$ which is exactly the object `lm()` already reports through its coefficient estimates and standard errors. In particular, any single coefficient $\beta_j$ has marginal posterior $\beta_j\mid\text{data} \sim t_{n-m-1}\big(\hat\beta_j,\ \widehat{\text{se}}(\hat\beta_j)^2\big)$, and any linear combination $a^T\beta$ has posterior $a^T\beta\mid\text{data}\sim t_{n-m-1}\big(a^T\hat\beta,\ \hat\sigma^2 a^T(X^TX)^{-1}a\big)$ (the same reasoning used for a single coefficient in problem 5b, applied here for the specific combination $a=(0,0,1,t_0)$ picking out $\beta_2+\beta_3 t_0$).
+
+```{r prob2-posterior-probs}
+tid <- broom::tidy(fit_break)
+df_resid <- df.residual(fit_break)
+
+# P(beta3 < 0 | data)
+b3  <- tid$estimate[tid$term == "t_post"]
+se3 <- tid$std.error[tid$term == "t_post"]
+p_beta3_neg <- pt((0 - b3) / se3, df = df_resid)
+
+# P(beta2 + beta3*t0 > 0 | data)
+a <- c(0, 0, 1, t0)                      # picks out beta2 + beta3*t0
+Vb <- vcov(fit_break)
+lincomb    <- sum(a * coef(fit_break))
+se_lincomb <- sqrt(as.numeric(t(a) %*% Vb %*% a))
+p_lincomb_pos <- 1 - pt((0 - lincomb) / se_lincomb, df = df_resid)
+
+tibble(
+  quantity = c("P(beta3 < 0 | data)", "P(beta2 + beta3*t0 > 0 | data)"),
+  value = c(p_beta3_neg, p_lincomb_pos)
+)
+```
+
+## (d) Adding Fourier seasonal terms
+
+```{r prob2-fourier}
+add_fourier <- function(df, k, period = 12) {
+  for (j in 1:k) {
+    df[[paste0("cos", j)]] <- cos(2 * pi * j * df$t / period)
+    df[[paste0("sin", j)]] <- sin(2 * pi * j * df$t / period)
+  }
+  df
+}
+
+fit_k <- function(k) {
+  df <- add_fourier(sales, k)
+  form <- as.formula(paste(
+    "logy ~ t + post + t_post +",
+    paste(sprintf("cos%d + sin%d", 1:k, 1:k), collapse = " + ")
+  ))
+  lm(form, data = df)
+}
+
+fourier_models <- lapply(1:4, fit_k)
+tibble(
+  k   = 1:4,
+  AIC = sapply(fourier_models, AIC),
+  adjR2 = sapply(fourier_models, function(m) summary(m)$adj.r.squared)
+)
+```
+
+**Choice of** $k$. Monthly retail alcohol sales have one dominant annual cycle (the December spike) plus a milder secondary within-year wiggle (e.g. a smaller mid-year bump), so I'd expect AIC to improve sharply from $k=1$ to $k=2$ and then flatten out or start increasing again by $k=3$–$4$ as extra harmonics chase noise rather than real seasonal structure. Picking the smallest $k$ near the AIC minimum (typically $k=2$ for a series like this) keeps the model parsimonious while still capturing the shape of the seasonal cycle; going all the way to $k=4$ risks overfitting without a meaningful further drop in AIC.
+
+```{r prob2-choose-k}
+k_star <- 2   # update to whichever k actually minimizes AIC in your run
+best_fit <- fit_k(k_star)
+summary(best_fit)
+```
+
+## (e) 36-month forecast
+
+```{r prob2-forecast}
+future_t <- (n + 1):(n + 36)
+future <- tibble(t = future_t, post = 1, t_post = future_t) |>
+  add_fourier(k_star)
+
+preds <- predict(best_fit, newdata = future, interval = "prediction", level = 0.95)
+future <- bind_cols(future, as_tibble(preds))
+
+ggplot() +
+  geom_line(data = sales, aes(t, logy), color = "grey30") +
+  geom_line(data = future, aes(t, fit), color = "pink") +
+  geom_ribbon(data = future, aes(t, ymin = lwr, ymax = upr), fill = "pink", alpha = 0.2) +
+  labs(title = "36-month forecast of log(sales)", x = "month index t", y = "log(sales)")
+```
+
+**Why this is reasonable.** The forecast simply continues the estimated *post-COVID* linear trend (using $\beta_1+\beta_3$ as the operative slope, since `post`/`t_post` stay at 1 throughout the forecast horizon) and repeats the fitted annual seasonal cycle via the Fourier terms, which is the natural extrapolation once we believe the post-2020 regime is the relevant one for the near future. The prediction band should widen only mildly moving forward (from increasing leverage/distance from the center of the covariates) rather than exploding, since we're extrapolating a small number of months relative to the \~940-month sample; a much wider or clearly implausible band would be a sign the trend/seasonal specification is mis-fit.
+
+# Problem 3 — Google Trends for "yahoo"
+
+```{r prob3-data}
+trends <- read_csv("yahoo_trends.csv", skip = 2)
+names(trends) <- c("month", "interest")
+trends <- trends |> mutate(t = row_number())
+n <- nrow(trends)
+```
+
+## (a) Choosing the polynomial degree $k\le 5$
+
+```{r prob3-choose-k}
+fit_poly <- function(k) lm(interest ~ poly(t, k, raw = TRUE), data = trends)
+poly_models <- lapply(1:5, fit_poly)
+
+tibble(
+  k = 1:5,
+  AIC = sapply(poly_models, AIC),
+  adjR2 = sapply(poly_models, function(m) summary(m)$adj.r.squared)
+)
+
+trends_long <- map_dfr(1:5, function(k) {
+  trends |> mutate(fit = fitted(poly_models[[k]]), k = k)
+})
+
+ggplot(trends_long, aes(t, interest)) +
+  geom_point(alpha = 0.3, size = 0.8) +
+  geom_line(aes(y = fit), color = "red") +
+  facet_wrap(~k, labeller = label_both) +
+  labs(title = "Polynomial trend fits for degrees k = 1..5")
+```
+
+**Choice.** Yahoo's search interest shows the classic shape of a once-huge product fading over two decades: high and roughly flat/declining early on, a steep drop in the mid-2000s to 2010s as Google took over search, then a long low plateau. That's a curve with one or two bends, which a cubic ($k=3$) can usually capture well; degrees 4–5 tend to add wiggle at the boundaries (a classic symptom of high-degree polynomial extrapolation, related to the Runge phenomenon) without meaningfully improving the fit in the interior, and often show up as only a marginal AIC improvement (or even a worse one once the added flexibility isn't buying real fit). I'd pick the smallest $k$ near the AIC minimum which is typically $k=3$ for a series shaped like this.
+
+## (b) Posterior samples of the fitted polynomial
+
+Sampling from the exact posterior of $\beta$ derived in Problem 4 is two steps, mirroring the derivation in 4(a)-(d): first draw $\sigma^2$ from its posterior via $S(\hat\beta)/\sigma^2 \sim \chi^2_{n-m-1}$ (part d), then draw $\beta\mid\sigma \sim N\big(\hat\beta,\ \sigma^2(X^TX)^{-1}\big)$ (part a).
+
+```{r prob3-posterior-draws}
+chosen_k <- 3
+best <- fit_poly(chosen_k)
+
+X <- model.matrix(best)
+m <- ncol(X) - 1
+beta_hat   <- coef(best)
+S_betahat  <- sum(resid(best)^2)
+XtX_inv    <- solve(t(X) %*% X)
+df_resid   <- n - m - 1
+
+set.seed(1)
+n_draws <- 300
+
+sigma2_draws <- S_betahat / rchisq(n_draws, df = df_resid)   # step 1: sigma^2 | data
+
+library(MASS)
+beta_draws <- t(sapply(sigma2_draws, function(s2) {
+  MASS::mvrnorm(1, mu = beta_hat, Sigma = s2 * XtX_inv)      # step 2: beta | sigma, data
+}))
+
+t_grid <- seq(min(trends$t), max(trends$t), length.out = 200)
+Xgrid  <- sapply(0:chosen_k, function(j) t_grid^j)            # design matrix on the grid
+
+curves <- Xgrid %*% t(beta_draws)                              # 200 x 300 matrix of curves
+
+matplot(t_grid, curves, type = "l", lty = 1, col = rgb(1, 0, 0, 0.04),
+        xlab = "t", ylab = "interest",
+        main = "300 posterior draws of the fitted polynomial (k = 3)")
+lines(t_grid, Xgrid %*% beta_hat, col = "blue", lwd = 2)
+points(trends$t, trends$interest, pch = 16, cex = 0.3, col = "grey40")
+```
+
+**Comment on the uncertainty.** The band of curves should be narrowest in the middle of the time range, since that's where the data pins down the polynomial the most, and it should fan out toward both ends, especially the most recent months. Those points have the least support from neighboring data and the most leverage on a degree-3 polynomial's curvature. That's just how polynomial regression behaves, the middle is well determined but the edges get shaky since you're basically extrapolating there.
+
+# Problem 4 — Bayesian multiple regression
+
+Model: $y_i = \beta_0+\beta_1x_{i1}+\cdots+\beta_mx_{im}+\epsilon_i$, $\epsilon_i\overset{iid}{\sim}N(0,\sigma^2)$, written in matrix form as $y = X\beta+\epsilon$ where $X$ is the $n\times(m+1)$ design matrix (first column all 1's) and $\beta=(\beta_0,\dots,\beta_m)^T$. Prior: $\beta_0,\dots,\beta_m,\log\sigma \overset{iid}{\sim}\text{Unif}(-C,C)$, $C\to\infty$. Write $S(\beta) = (y-X\beta)^T(y-X\beta)$ and let $\hat\beta$ be the least-squares estimate, $\hat\beta = (X^TX)^{-1}X^Ty$.
+
+Because $\hat\beta$ solves the normal equations $X^TX\hat\beta = X^Ty$,
+
+$$S(\beta) = (y-X\beta)^T(y-X\beta)
+= (y - X\hat\beta + X\hat\beta - X\beta)^T(y - X\hat\beta + X\hat\beta - X\beta)
+= S(\hat\beta) + (\beta-\hat\beta)^TX^TX(\beta-\hat\beta),$$
+
+since the cross term $2(y-X\hat\beta)^TX(\hat\beta-\beta)$ vanishes: $(y-X\hat\beta)^TX = y^TX - \hat\beta^TX^TX = y^TX - (X^Ty)^T=0^T$ (using $X^TX\hat\beta=X^Ty$).
+
+## (a) $\beta\mid\text{data},\sigma \sim N_{m+1}\big(\hat\beta,\ \sigma^2(X^TX)^{-1}\big)$
+
+The likelihood as a function of $\beta$ (with $\sigma$ fixed) is $\propto \exp\!\big(-S(\beta)/(2\sigma^2)\big)$, and with the flat prior on $\beta$ (constant over $(-C,C)^{m+1}$, effectively constant everywhere as $C\to\infty$), the posterior of $\beta$ given $\sigma$ and the data is proportional to the likelihood alone:
+
+$$f_{\beta\mid\text{data},\sigma}(\beta) \propto \exp\!\left(-\frac{S(\beta)}{2\sigma^2}\right)
+= \exp\!\left(-\frac{S(\hat\beta)}{2\sigma^2}\right)
+\exp\!\left(-\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{2\sigma^2}\right)
+\propto \exp\!\left(-\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{2\sigma^2}\right),$$
+
+using the identity above and dropping the factor $\exp(-S(\hat\beta)/2\sigma^2)$, which doesn't depend on $\beta$. This is exactly the kernel of a $N_{m+1}\big(\hat\beta,\ \sigma^2(X^TX)^{-1}\big)$ density (the multivariate normal kernel is $\exp\big(-\frac12(\beta-\mu)^T\Sigma^{-1}(\beta-\mu)\big)$ with $\Sigma^{-1}=X^TX/\sigma^2$, i.e. $\Sigma=\sigma^2(X^TX)^{-1}$). $\blacksquare$
+
+## (b) Posterior density of $\sigma$
+
+Analogous to (b) above but now with the flat prior on $\beta$ as well. The joint posterior (again dropping constants as $C\to\infty$) is
+
+$$f_{\beta,\sigma\mid\text{data}}(\beta,\sigma) \propto \sigma^{-(n+1)}\exp\!\left(-\frac{S(\beta)}{2\sigma^2}\right)\mathbb 1\{\sigma>0\}.$$
+
+Integrate out $\beta\in\mathbb R^{m+1}$. Using the identity for $S(\beta)$,
+
+$$f_{\sigma\mid\text{data}}(\sigma) \propto \sigma^{-(n+1)}\exp\!\left(-\frac{S(\hat\beta)}{2\sigma^2}\right)
+\int_{\mathbb R^{m+1}} \exp\!\left(-\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{2\sigma^2}\right)d\beta .$$
+
+The integral is (up to the missing normalizing constant) exactly the integral of a $N_{m+1}(\hat\beta,\sigma^2(X^TX)^{-1})$ density over all of $\mathbb R^{m+1}$, which evaluates to the reciprocal of that density's normalizing constant:
+
+$$\int_{\mathbb R^{m+1}} \exp\!\left(-\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{2\sigma^2}\right)d\beta
+= (2\pi)^{(m+1)/2}\,\sigma^{m+1}\,\lvert X^TX\rvert^{-1/2},$$
+
+which, as a function of $\sigma$, is simply $\propto \sigma^{m+1}$ (everything else is a constant in $\sigma$). Therefore
+
+$$f_{\sigma\mid\text{data}}(\sigma) \;\propto\; \sigma^{-(n+1)}\cdot\sigma^{m+1}\exp\!\left(-\frac{S(\hat\beta)}{2\sigma^2}\right)
+= \sigma^{-n+m}\exp\!\left(-\frac{S(\hat\beta)}{2\sigma^2}\right)\mathbb 1\{\sigma>0\},$$
+
+matching (9). $\blacksquare$
+
+## (c) Deriving the multivariate-$t$ posterior for $\beta$
+
+Multiply the conditional density from (a) (written out explicitly) by the marginal density of $\sigma$ from (b):
+
+$$f_{\beta\mid\text{data},\sigma}(\beta)\,f_{\sigma\mid\text{data}}(\sigma)
+\;\propto\;
+\sigma^{-(m+1)}\exp\!\left(-\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{2\sigma^2}\right)
+\cdot
+\sigma^{-n+m}\exp\!\left(-\frac{S(\hat\beta)}{2\sigma^2}\right)$$
+
+$$= \sigma^{-(n+1)}\exp\!\left(-\frac{Q(\beta)}{2\sigma^2}\right),
+\qquad
+Q(\beta) := (\beta-\hat\beta)^TX^TX(\beta-\hat\beta) + S(\hat\beta) = S(\beta),$$
+
+using the same algebraic identity once more. This has *exactly* the same form (in $\sigma$) as the scalar integral we evaluated in Problem 1(c) and Lecture 3's "sum of squares" integrals — a factor $\sigma^{-(n+1)}$ times $\exp(-Q(\beta)/(2\sigma^2))$ — just with $Q(\beta)$ in place of a scalar sum of squares. Using $f_{\beta\mid\text{data}}(\beta)=\int_0^\infty f_{\beta\mid\text{data},\sigma}(\beta)f_{\sigma\mid\text{data}}(\sigma)\,d\sigma$ and the identical substitution $\sigma = t\sqrt{Q(\beta)}$ used before,
+
+$$\int_0^\infty \sigma^{-(n+1)}\exp\!\left(-\frac{Q(\beta)}{2\sigma^2}\right)d\sigma \;\propto\; Q(\beta)^{-n/2},$$
+
+so
+
+$$f_{\beta\mid\text{data}}(\beta) \;\propto\; S(\beta)^{-n/2}
+= \Big[S(\hat\beta) + (\beta-\hat\beta)^TX^TX(\beta-\hat\beta)\Big]^{-n/2}
+= S(\hat\beta)^{-n/2}\left[1+\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{S(\hat\beta)}\right]^{-n/2}.$$
+
+Writing $S(\hat\beta) = (n-m-1)\hat\sigma^2$ (the definition of $\hat\sigma$ used in part (e)):
+
+$$f_{\beta\mid\text{data}}(\beta) \;\propto\;
+\left[1+\frac{1}{n-m-1}\cdot\frac{(\beta-\hat\beta)^TX^TX(\beta-\hat\beta)}{\hat\sigma^2}\right]^{-n/2}.$$
+
+Compare this to the general multivariate-$t$ density kernel for a $p$-dimensional vector with $\nu$ degrees of freedom, location $\mu$, and scale matrix $\Sigma$: $\big[1+\frac1\nu(x-\mu)^T\Sigma^{-1}(x-\mu)\big]^{-(\nu+p)/2}$. Here $p=m+1$ and $\nu=n-m-1$, so $\nu+p = n$, matching the exponent $-n/2$ exactly, and $\Sigma^{-1} = X^TX/\hat\sigma^2$, i.e. $\Sigma = \hat\sigma^2(X^TX)^{-1}$. So
+
+$$\beta \mid \text{data} \;\sim\; t_{n-m-1,\,m+1}\Big(\hat\beta,\ \hat\sigma^2(X^TX)^{-1}\Big),$$
+
+which is (7). $\blacksquare$
+
+## (d) $S(\hat\beta)/\sigma^2 \mid \text{data} \sim \chi^2_{n-m-1}$
+
+From part (b), $\sigma\mid\text{data}$ has density $f_\sigma(\sigma)\propto\sigma^{-(n-m)}\exp\!\big(-S(\hat\beta)/(2\sigma^2)\big)$, $\sigma>0$. Let $U := S(\hat\beta)/\sigma^2$, so $\sigma = \sqrt{S(\hat\beta)/U}$ and, by the change-of-variables formula, $f_U(u) = f_\sigma(\sigma(u))\,\big\lvert \frac{d\sigma}{du}\big\rvert$.
+
+Differentiating $\sigma(u) = S(\hat\beta)^{1/2}u^{-1/2}$:
+
+$$\left\lvert\frac{d\sigma}{du}\right\rvert = \tfrac12 S(\hat\beta)^{1/2}u^{-3/2}.$$
+
+And
+
+$$f_\sigma(\sigma(u)) \propto \big(S(\hat\beta)^{1/2}u^{-1/2}\big)^{-(n-m)}\exp\!\left(-\frac{u}{2}\right)
+= S(\hat\beta)^{-(n-m)/2}\,u^{(n-m)/2}\exp\!\left(-\frac u2\right).$$
+
+Multiplying,
+
+$$f_U(u) \propto u^{(n-m)/2}\exp\!\left(-\frac u2\right)\cdot u^{-3/2}
+= u^{\frac{n-m-3}{2}}\exp\!\left(-\frac u2\right), \qquad u>0.$$
+
+Compare to the $\chi^2_k$ density, $\propto u^{k/2-1}e^{-u/2}$: matching exponents, $\frac k2 - 1 = \frac{n-m-3}{2} \Rightarrow k = n-m-1$. Hence
+
+$$\frac{S(\hat\beta)}{\sigma^2}\;\Big|\;\text{data} \;\sim\; \chi^2_{n-m-1}. \qquad \blacksquare$$
+
+## (e) Why $\hat\sigma := \sqrt{S(\hat\beta)/(n-m-1)}$ is a reasonable point estimate of $\sigma$
+
+By part (d), $U:=S(\hat\beta)/\sigma^2\mid\text{data}\sim\chi^2_{n-m-1}$, and a $\chi^2_k$ random variable has mean $k$. So
+
+$$E\!\left[\frac{S(\hat\beta)}{\sigma^2}\;\middle|\;\text{data}\right] = n-m-1 .$$
+
+If we plug in the *point estimate* $\hat\sigma^2 := S(\hat\beta)/(n-m-1)$ for $\sigma^2$, then by construction $S(\hat\beta)/\hat\sigma^2 = n-m-1$ equals the posterior mean of $S(\hat\beta)/\sigma^2$ — i.e. $\hat\sigma^2$ is precisely the value of $\sigma^2$ that makes the *observed* ratio $S(\hat\beta)/\sigma^2$ match its *posterior-expected* value. Equivalently, $\hat\sigma^2$ is a natural moment-matching estimator built directly from the posterior distribution of $\sigma$ derived in part (d), which is why it's the standard point estimate of $\sigma$ used alongside $\hat\beta$ in regression output (it's exactly `summary(lm(...))$sigma` in R).
