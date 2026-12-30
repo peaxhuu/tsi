@@ -153,7 +153,7 @@ summary::after{grid-row:1;grid-column:3}
 .key{display:flex;flex-wrap:wrap;gap:8px 24px}
 .key span::before{content:"";display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink);margin-right:8px;vertical-align:-1px}
 .key .now::before{background:linear-gradient(135deg,var(--accent) 50%,transparent 50%)}.key .done::before{background:var(--accent)}
-.mantra{font:italic 300 clamp(1.8rem,3.6vw,2.7rem)/1.15 var(--serif);color:var(--ink);max-width:none}
+.plan li:last-child:nth-child(odd){grid-column:1/-1}
 @media(max-width:720px){.plan{grid-template-columns:minmax(0,1fr)}}
 
 /* CHARTS */
@@ -313,14 +313,11 @@ footer .wrap>p{border-top:1px solid var(--band-line);padding-top:20px;margin:0;m
   <ul class="plan">
     <li class="now"><div><h3>Submit a paper for peer review</h3><p>Our research on how the news covers vaccines, out the door by January 15.</p></div></li>
     <li><div><h3>Pass Exam FM and Exam P</h3><p>Financial mathematics and probability, one at a time.</p></div></li>
-    <li class="now"><div><h3>Land a data or risk analyst job</h3><p>If you're hiring for one, <a href="#hi">I would love to hear from you</a>.</p></div></li>
     <li><div><h3>Learn to forecast properly</h3><p>Machine learning, forecasting, and the ethics of data, all this spring.</p></div></li>
     <li class="now"><div><h3>A bigger spring welcome for transfers</h3><p>Fall transfers get days of orientation. Spring transfers deserve more than they get now.</p></div></li>
-    <li><div><h3>Find an apartment before I graduate</h3><p>Yes, this is why I <a href="#bart">built a tool about BART stations</a>.</p></div></li>
-    <li class="now"><div><h3>Become Mirko in real life</h3><p>The strongest rabbit in My Hero Academia. Three days of weights, three of cardio, plenty of greens.</p></div></li>
-    <li><div><h3>Meet new people</h3><p>You're already here, so this one is going well.</p></div></li>
+    <li class="now"><div><h3>Get the Transfer Roadmap into new hands</h3><p>Our guide for incoming transfer students is designed. Next we print it for spring orientation.</p></div></li>
+    <li><div><h3>Host the Transfer Alumni Mixer</h3><p>A chance for transfer students to meet the ones who already made it through Berkeley.</p></div></li>
   </ul>
-  <p class="mantra" style="margin:1em 0 0">Rooted in peace, growing with purpose.</p>
 </div></section>
 
 <section class="rule" id="series"><div class="wrap">
